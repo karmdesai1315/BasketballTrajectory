@@ -1,0 +1,7 @@
+numpy>=1.24,<3
+opencv-python>=4.8,<5
+ultralytics>=8.3,<9
+PyYAML>=6,<7
+requests>=2.31,<3
+roboflow>=1.1,<2
+gdown>=5,<6

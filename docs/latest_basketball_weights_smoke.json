@@ -1,0 +1,94 @@
+{
+  "dataset": "C:\\Users\\akanksh\\Documents\\Codex\\2026-11-18\\new-chat\\basketball-project\\data\\datasets\\Basketball_51 dataset",
+  "clips": 10311,
+  "class_counts": {
+    "2p0": 1418,
+    "2p1": 1950,
+    "3p0": 2132,
+    "3p1": 1178,
+    "ft0": 566,
+    "ft1": 1724,
+    "mp0": 785,
+    "mp1": 558
+  },
+  "source_game_groups": 51,
+  "bytes": 6474383086,
+  "empty_files": [],
+  "unexpected_names": [],
+  "annotation_scope": "Class folders supply outcome labels only; no verified frame boxes, poses, release/contact times or rim calibration.",
+  "sample": "C:\\Users\\akanksh\\Documents\\Codex\\2026-11-18\\new-chat\\basketball-project\\data\\datasets\\Basketball_51 dataset\\ft1\\ft1_v108_000302_x264.mp4",
+  "sample_metadata": {
+    "width": 320,
+    "height": 240,
+    "frames": 146,
+    "fps": 23.976,
+    "duration_seconds": 6.089422756089423,
+    "codec": "avc1",
+    "constant_frame_interval": true
+  },
+  "status": "partial_detection_and_tracking_pass",
+  "training_ready": false,
+  "dependencies": {
+    "numpy": true,
+    "cv2": true,
+    "torch": true,
+    "ultralytics": true
+  },
+  "detector_settings": {
+    "weights": "models\\ball_detector_model.pt",
+    "imgsz": 960,
+    "confidence": 0.15,
+    "ball_classes": "sports ball,ball,basketball",
+    "device": "cpu",
+    "cpu_threads": 4
+  },
+  "limitations": [
+    "Folder labels alone do not supply release/contact timestamps or rim coordinates.",
+    "Inspect camera motion/cuts and tiny ball detections before training the fixed-camera model.",
+    "No real neural classifier training or accuracy measurement is performed by this one-clip check."
+  ],
+  "torch": {
+    "version": "2.14.1+cpu",
+    "cuda_available": false
+  },
+  "model_classes": {
+    "0": "Ball",
+    "1": "Clock",
+    "2": "Hoop",
+    "3": "Overlay",
+    "4": "Player",
+    "5": "Ref",
+    "6": "Scoreboard"
+  },
+  "decoded_frames": 146,
+  "frames_with_ball_candidates": 104,
+  "next_step": "Review detections.mp4, then mark rim/release/contact and rerun with --hoop --start --cutoff for the trajectory pass.",
+  "visual_review": {
+    "airborne_ball_confirmed": true,
+    "false_positive": "referee head and opening graphics",
+    "notes": "One reviewed clip, not accuracy evaluation"
+  },
+  "flight_diagnostic": {
+    "start_frame": 66,
+    "end_frame_exclusive": 93,
+    "frames": 27,
+    "measured_ball_observations": 11,
+    "segments": 1,
+    "forecast_windows": [
+      5,
+      10
+    ],
+    "roi": [
+      80,
+      0,
+      260,
+      100
+    ],
+    "gate": 40,
+    "max_gap_seconds": 0.5,
+    "imgsz": 1280,
+    "confidence": 0.05,
+    "elapsed_seconds": 33.4738718,
+    "forecast_accuracy_validated": false
+  }
+}

@@ -1,0 +1,20 @@
+[
+  {
+    "id": "session01_shot01",
+    "video": "raw/session01.mp4",
+    "hoop_file": "hoop_session01.json",
+    "group": "session01_cameraA",
+    "label": 1,
+    "release_t": 2.4,
+    "contact_t": 4.0
+  },
+  {
+    "id": "session01_shot02",
+    "video": "raw/session01.mp4",
+    "hoop_file": "hoop_session01.json",
+    "group": "session01_cameraA",
+    "label": 0,
+    "release_t": 8.2,
+    "contact_t": 9.8
+  }
+]

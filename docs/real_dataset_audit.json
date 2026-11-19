@@ -1,0 +1,59 @@
+{
+  "dataset": "C:\\Users\\akanksh\\Documents\\Codex\\2026-11-18\\new-chat\\basketball-project\\data\\datasets\\Basketball_51 dataset",
+  "clips": 10311,
+  "class_counts": {
+    "2p0": 1418,
+    "2p1": 1950,
+    "3p0": 2132,
+    "3p1": 1178,
+    "ft0": 566,
+    "ft1": 1724,
+    "mp0": 785,
+    "mp1": 558
+  },
+  "source_game_groups": 51,
+  "bytes": 6474383086,
+  "empty_files": [],
+  "unexpected_names": [],
+  "annotation_scope": "Class folders supply outcome labels only; no verified frame boxes, poses, release/contact times or rim calibration.",
+  "sample": "C:\\Users\\akanksh\\Documents\\Codex\\2026-11-18\\new-chat\\basketball-project\\data\\datasets\\Basketball_51 dataset\\ft1\\ft1_v108_000302_x264.mp4",
+  "sample_metadata": {
+    "width": 320,
+    "height": 240,
+    "frames": 146,
+    "fps": 23.976,
+    "duration_seconds": 6.089422756089423,
+    "codec": "avc1",
+    "constant_frame_interval": true
+  },
+  "status": "blocked_ml_dependencies",
+  "training_ready": false,
+  "dependencies": {
+    "numpy": true,
+    "cv2": false,
+    "torch": false,
+    "ultralytics": false
+  },
+  "limitations": [
+    "Folder labels alone do not supply release/contact timestamps or rim coordinates.",
+    "Inspect camera motion/cuts and tiny ball detections before training the fixed-camera model.",
+    "No real neural classifier training or accuracy measurement is performed by this one-clip check."
+  ],
+  "independent_video_decode": {
+    "backend": "installed VLC via libvlc",
+    "decoded_frames": 146,
+    "sampled_frames_visually_inspected": 15,
+    "status": "passed"
+  },
+  "visual_findings": [
+    "Opening close-up/camera cut before shot",
+    "Camera framing moves during shot",
+    "Ball is only a few pixels wide at this resolution"
+  ],
+  "hardware": {
+    "gpu": "NVIDIA GeForce RTX 3050 Laptop GPU",
+    "vram_mib": 4096
+  },
+  "latest_detector_smoke": "latest_detector_smoke.json",
+  "latest_status": "failed_visual_review"
+}
