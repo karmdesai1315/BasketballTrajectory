@@ -49,7 +49,8 @@ def main(argv=None):
     sub=p.add_subparsers(dest="command",required=True)
     a=sub.add_parser("run",help="Analyze one shot, beginning at ball release")
     a.add_argument("video"); a.add_argument("--out",required=True); a.add_argument("--hoop",required=True)
-    a.add_argument("--start",type=float,default=0.,help="Absolute release time in original video, seconds")
+    a.add_argument("--start",type=float,default=0.,help="Absolute release time for tracking, seconds")
+    a.add_argument("--video-start",type=float,help="Start the annotated preview earlier while beginning tracking at --start")
     a.add_argument("--end",type=float,help="Absolute end time, seconds")
     a.add_argument("--cutoff",type=float,help="Stop NEW predictions before this absolute time (first rim/backboard contact)")
     a.add_argument("--shot-model",help="Trained .npz classifier; no untrained neural fallback")
@@ -93,7 +94,7 @@ def main(argv=None):
         if args.command=="run":
             from .pipeline import run_video
             r=run_video(args.video,args.out,resolve_hoop(args.hoop),shot_model=args.shot_model,
-                        start=args.start,end=args.end,cutoff=args.cutoff,**vision_kwargs(args))
+                        start=args.start,end=args.end,cutoff=args.cutoff,video_start=args.video_start,**vision_kwargs(args))
             print(json.dumps({"output":args.out,"forecasts":len(r["forecasts"]),"warnings":r["warnings"]},indent=2))
         elif args.command=="mark-hoop":
             from .vision import mark_hoop

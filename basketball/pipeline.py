@@ -107,20 +107,36 @@ def trajectory_svg(rows, hoop, path):
 
 
 def overlay(frame, row, analyzer):
+    """Full scene plus a 3x digital crop that follows the current ball track."""
     from .vision import cv2_module
     cv2 = cv2_module(); h,w = frame.shape[:2]
+    zoom_source = frame.copy()
     x1,y1,x2,y2 = map(int, analyzer.hoop)
     cv2.rectangle(frame, (x1,y1), (x2,y2), (80,255,100), 2)
-    for r in analyzer.prefix[-80:]:
-        cv2.circle(frame, (int(r["raw_x"]),int(r["raw_y"])), 2, (0,170,255), -1)
+
+    # Draw a connected, high-contrast trail from measured ball centers.
+    trail = analyzer.prefix[-80:]
+    for a,b in zip(trail[:-1], trail[1:]):
+        cv2.line(frame, (int(a["raw_x"]),int(a["raw_y"])),
+                 (int(b["raw_x"]),int(b["raw_y"])), (0,190,255), 2)
+    for r in trail:
+        cv2.circle(frame, (int(r["raw_x"]),int(r["raw_y"])), 3, (0,190,255), -1)
+
+    center = ((x1+x2)//2,(y1+y2)//2)
     if row:
-        cv2.circle(frame, (int(row["x"]),int(row["y"])), max(3,int(row.get("radius") or 5)),
-                   (0,255,255) if row["observed"] else (150,150,150), 2)
+        cx,cy = (row["raw_x"],row["raw_y"]) if row["observed"] else (row["x"],row["y"])
+        center = (int(round(cx)),int(round(cy)))
+        radius = max(7,min(16,int(row.get("radius") or 5)))
+        color = (0,255,255) if row["observed"] else (180,180,180)
+        cv2.rectangle(frame,(center[0]-radius,center[1]-radius),
+                      (center[0]+radius,center[1]+radius),color,2)
+        cv2.circle(frame,center,4,color,-1)
         pose = row.get("pose", {}); k = pose.get("keypoints")
         if k:
             for a,b in ((5,7),(7,9),(6,8),(8,10),(5,6),(5,11),(6,12),(11,12),(11,13),(13,15),(12,14),(14,16)):
                 if k[a][2] > .4 and k[b][2] > .4:
                     cv2.line(frame, tuple(map(int,k[a][:2])), tuple(map(int,k[b][:2])), (255,180,40), 2)
+
     if analyzer.forecasts and row:
         latest = analyzer.forecasts[-1]
         if latest["segment"] == row["segment"]:
@@ -130,23 +146,45 @@ def overlay(frame, row, analyzer):
                 pts = trajectory_points(fit,times)
                 for a,b in zip(pts[:-1],pts[1:]):
                     if np.all(np.isfinite([a,b])) and np.max(np.abs([a,b])) < 1e6:
-                        cv2.line(frame,tuple(map(int,a)),tuple(map(int,b)),(255,220,60),1)
+                        cv2.line(frame,tuple(map(int,a)),tuple(map(int,b)),(255,220,60),2)
+
+    # Compact text avoids covering the play or running past a low-resolution edge.
     label = analyzer.latest.get("prediction", "unknown")
-    cv2.rectangle(frame, (0,0),(min(w,650),100),(20,20,20),-1)
-    cv2.putText(frame, "FORECAST: "+label, (12,28), cv2.FONT_HERSHEY_SIMPLEX,.65,(255,255,255),2)
-    cv2.putText(frame, f"observations: {len(analyzer.prefix)} | 2D projection only",(12,56),cv2.FONT_HERSHEY_SIMPLEX,.5,(230,230,230),1)
-    cv2.putText(frame, "Early forecast retained; actual result requires human label",(12,80),cv2.FONT_HERSHEY_SIMPLEX,.45,(230,230,230),1)
-    return frame
+    cv2.rectangle(frame,(0,0),(min(w-1,190),43),(20,20,20),-1)
+    cv2.putText(frame,"FORECAST: "+label,(6,17),cv2.FONT_HERSHEY_SIMPLEX,.40,(255,255,255),1,cv2.LINE_AA)
+    cv2.putText(frame,f"BALL OBS: {len(analyzer.prefix)} | 2D",(6,36),cv2.FONT_HERSHEY_SIMPLEX,.36,(230,230,230),1,cv2.LINE_AA)
+
+    # Follow the ball in a side pane. At the beginning, center the zoom on the rim.
+    crop_w = max(32,w//3); crop_h = max(32,h//3)
+    left = max(0,min(w-crop_w,center[0]-crop_w//2))
+    top = max(0,min(h-crop_h,center[1]-crop_h//2))
+    crop = zoom_source[top:top+crop_h,left:left+crop_w]
+    zoom = cv2.resize(crop,(w,h),interpolation=cv2.INTER_CUBIC)
+    scale_x,scale_y = w/crop_w,h/crop_h
+    if x2 > left and x1 < left+crop_w and y2 > top and y1 < top+crop_h:
+        z1=(max(0,int((x1-left)*scale_x)),max(0,int((y1-top)*scale_y)))
+        z2=(min(w-1,int((x2-left)*scale_x)),min(h-1,int((y2-top)*scale_y)))
+        cv2.rectangle(zoom,z1,z2,(80,255,100),2)
+    for a,b in zip(trail[:-1],trail[1:]):
+        p1=(int((a["raw_x"]-left)*scale_x),int((a["raw_y"]-top)*scale_y))
+        p2=(int((b["raw_x"]-left)*scale_x),int((b["raw_y"]-top)*scale_y))
+        cv2.line(zoom,p1,p2,(0,190,255),3)
+    zx=int((center[0]-left)*scale_x); zy=int((center[1]-top)*scale_y)
+    cv2.circle(zoom,(zx,zy),max(9,int(5*scale_x)),(0,255,255),2)
+    cv2.rectangle(zoom,(0,0),(min(w-1,108),22),(20,20,20),-1)
+    cv2.putText(zoom,"BALL / RIM ZOOM 3x",(4,16),cv2.FONT_HERSHEY_SIMPLEX,.34,(255,255,255),1,cv2.LINE_AA)
+    return np.hstack((frame,zoom))
 
 
 def run_video(video, out, hoop, weights="yolov8n.pt", pose=False, shot_model=None,
-              start=0., end=None, cutoff=None, stride=1, imgsz=960, confidence=.15,
+              start=0., end=None, cutoff=None, video_start=None, stride=1, imgsz=960, confidence=.15,
               device="cpu", ball_classes="sports ball,ball,basketball", hoop_classes="rim,rim_only",
               roi=None, gate=None, max_gap=.35, pose_weights="yolov8n-pose.pt", no_video=False):
     from .vision import YoloDetector, cv2_module
     cv2 = cv2_module()
-    if stride < 1 or start < 0 or (end is not None and end <= start) or (cutoff is not None and cutoff <= start):
-        raise ValueError("Invalid time range or stride")
+    video_start = start if video_start is None else video_start
+    if stride < 1 or start < 0 or video_start < 0 or video_start > start or (end is not None and end <= start) or (cutoff is not None and cutoff <= start):
+        raise ValueError("Require 0 <= video_start <= start; end/cutoff must follow start; stride must be positive")
     output = Path(out)
     if (output/"result.json").exists():
         raise ValueError(f"Output already exists: {out}. Choose a new --out directory")
@@ -181,12 +219,12 @@ def run_video(video, out, hoop, weights="yolov8n.pt", pose=False, shot_model=Non
     output.mkdir(parents=True,exist_ok=True)
     writer = None
     if not no_video:
-        writer = cv2.VideoWriter(str(output/"annotated.mp4"),cv2.VideoWriter_fourcc(*"mp4v"),fps/stride,(width,height))
+        writer = cv2.VideoWriter(str(output/"annotated.mp4"),cv2.VideoWriter_fourcc(*"mp4v"),fps/stride,(width*2,height))
         if not writer.isOpened():
             cap.release(); raise ValueError("MP4 writer unavailable; try --no-video or install a full OpenCV build")
     cache = {"hoop":hoop,"pose_enabled":pose,"frames":[],"synthetic":False,
              "source_video":str(Path(video).resolve()),"fps":fps,"width":width,"height":height}
-    first = int(round(start*fps)); cap.set(cv2.CAP_PROP_POS_FRAMES,first); index = first
+    first = int(round(video_start*fps)); cap.set(cv2.CAP_PROP_POS_FRAMES,first); index = first
     try:
         while True:
             if end is not None and index/fps >= end:
@@ -195,16 +233,20 @@ def run_video(video, out, hoop, weights="yolov8n.pt", pose=False, shot_model=Non
             if not ok:
                 break
             if (index-first)%stride == 0:
-                t = index/fps; balls,_ = detector.detect(frame)
-                nearest = None
-                if balls:
-                    if analyzer.tracker.x is None:
-                        nearest = max(balls,key=lambda d:d.confidence).center
-                    else:
-                        nearest = min(balls,key=lambda d:np.linalg.norm(d.center-analyzer.tracker.x[:2])).center
-                pose_result = detector.pose(frame,nearest) if pose else None
-                allowed = cutoff is None or t < cutoff
-                row = analyzer.step(index,t,balls,pose_result,allowed)
+                t = index/fps
+                if t < start:
+                    balls=[]; pose_result=None; row=None; allowed=False
+                else:
+                    balls,_ = detector.detect(frame)
+                    nearest = None
+                    if balls:
+                        if analyzer.tracker.x is None:
+                            nearest = max(balls,key=lambda d:d.confidence).center
+                        else:
+                            nearest = min(balls,key=lambda d:np.linalg.norm(d.center-analyzer.tracker.x[:2])).center
+                    pose_result = detector.pose(frame,nearest) if pose else None
+                    allowed = cutoff is None or t < cutoff
+                    row = analyzer.step(index,t,balls,pose_result,allowed)
                 cache["frames"].append({"frame":index,"t":t,"detections":[d.__dict__ for d in balls],
                                          "pose":pose_result,"prediction_allowed":allowed})
                 if writer:
@@ -220,7 +262,7 @@ def run_video(video, out, hoop, weights="yolov8n.pt", pose=False, shot_model=Non
         raise ValueError("No frames processed: check --start and --end")
     result = analyzer.result()
     result.update(source=str(Path(video).resolve()),synthetic=False,fps=fps,processed_frames=len(cache["frames"]),
-                  config={"weights":weights,"pose":pose,"start":start,"end":end,"cutoff":cutoff,
+                  config={"weights":weights,"pose":pose,"start":start,"video_start":video_start,"end":end,"cutoff":cutoff,
                           "stride":stride,"imgsz":imgsz,"confidence":confidence,"device":device},
                   warnings=[])
     if not analyzer.rows:
